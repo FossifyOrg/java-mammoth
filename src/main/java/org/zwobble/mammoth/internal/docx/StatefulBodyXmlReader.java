@@ -12,6 +12,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static java.util.Objects.isNull;
 import static org.zwobble.mammoth.internal.docx.ReadResult.*;
 import static org.zwobble.mammoth.internal.docx.Uris.uriToZipEntryName;
 import static org.zwobble.mammoth.internal.util.Casts.tryCast;
@@ -154,7 +155,13 @@ class StatefulBodyXmlReader {
             case "w:sdt":
                 return readSdt(element);
 
+            case "w:customXml":
             case "w:ins":
+            case "w:moveFromRangeEnd":
+            case "w:moveFromRangeStart":
+            case "w:moveTo":
+            case "w:moveToRangeEnd":
+            case "w:moveToRangeStart":
             case "w:object":
             case "w:smartTag":
             case "w:drawing":
@@ -179,6 +186,7 @@ class StatefulBodyXmlReader {
             case "w:footnoteRef":
             case "w:endnoteRef":
             case "w:annotationRef":
+            case "w:moveFrom":
             case "w:pPr":
             case "w:rPr":
             case "w:tblPr":
@@ -320,6 +328,12 @@ class StatefulBodyXmlReader {
             complexFieldStack.add(ComplexField.begin(element));
             currentInstrText.setLength(0);
         } else if (type.equals("end")) {
+            if (complexFieldStack.isEmpty()) {
+                return emptyWithWarning(
+                    "Ignoring complex field end character without corresponding start character"
+                );
+            }
+
             ComplexField complexField = complexFieldStack.remove();
             if (complexField instanceof BeginComplexField) {
                 complexField = parseCurrentInstrText(complexField);
@@ -328,6 +342,12 @@ class StatefulBodyXmlReader {
                 return success(new Checkbox(((CheckboxComplexField) complexField).checked));
             }
         } else if (type.equals("separate")) {
+            if (complexFieldStack.isEmpty()) {
+                return emptyWithWarning(
+                    "Ignoring complex field separator character without corresponding start character"
+                );
+            }
+
             ComplexField complexFieldSeparate = complexFieldStack.remove();
             ComplexField complexField = parseCurrentInstrText(complexFieldSeparate);
             complexFieldStack.add(complexField);
@@ -349,8 +369,8 @@ class StatefulBodyXmlReader {
         Pattern linkPattern = Pattern.compile("^\\s*HYPERLINK\\s+(\\\\l\\s+)?(?:\"(.*)\"|([^\\\\]\\S*))");
         Matcher linkMatcher = linkPattern.matcher(instrText);
         if (linkMatcher.lookingAt()) {
-            String location = linkMatcher.group(2) == null ? linkMatcher.group(3) : linkMatcher.group(2);
-            if (linkMatcher.group(1) == null) {
+            String location = isNull(linkMatcher.group(2)) ? linkMatcher.group(3) : linkMatcher.group(2);
+            if (isNull(linkMatcher.group(1))) {
                 return ComplexField.hyperlink(children -> Hyperlink.href(location, Optional.empty(), children));
             } else {
                 return ComplexField.hyperlink(children -> Hyperlink.anchor(location, Optional.empty(), children));

@@ -626,6 +626,38 @@ public class BodyXmlTests {
                 isEmptyRun()
             )));
         }
+
+        @Test
+        public void separatorCharacterWithoutCorrespondingStartCharacterIsIgnored() {
+            XmlElement element = paragraphXml(list(
+                SEPARATE_COMPLEX_FIELD
+            ));
+
+            InternalResult<DocumentElement> result = read(bodyReader(), element);
+
+            assertThat(result, isInternalResult(
+                isParagraph(hasChildren(
+                    isEmptyRun()
+                )),
+                list("Ignoring complex field separator character without corresponding start character")
+            ));
+        }
+
+        @Test
+        public void endCharacterWithoutCorrespondingStartCharacterIsIgnored() {
+            XmlElement element = paragraphXml(list(
+                END_COMPLEX_FIELD
+            ));
+
+            InternalResult<DocumentElement> result = read(bodyReader(), element);
+
+            assertThat(result, isInternalResult(
+                isParagraph(hasChildren(
+                    isEmptyRun()
+                )),
+                list("Ignoring complex field end character without corresponding start character")
+            ));
+        }
     }
 
     @Nested
@@ -2090,7 +2122,13 @@ public class BodyXmlTests {
 
     @Test
     public void appropriateElementsHaveTheirChildrenReadNormally() {
+        assertChildrenAreReadNormally("w:customXml");
         assertChildrenAreReadNormally("w:ins");
+        assertChildrenAreReadNormally("w:moveFromRangeEnd");
+        assertChildrenAreReadNormally("w:moveFromRangeStart");
+        assertChildrenAreReadNormally("w:moveTo");
+        assertChildrenAreReadNormally("w:moveToRangeEnd");
+        assertChildrenAreReadNormally("w:moveToRangeStart");
         assertChildrenAreReadNormally("w:object");
         assertChildrenAreReadNormally("w:smartTag");
         assertChildrenAreReadNormally("w:drawing");
@@ -2125,6 +2163,7 @@ public class BodyXmlTests {
         assertIsIgnored("w:footnoteRef");
         assertIsIgnored("w:endnoteRef");
         assertIsIgnored("w:annotationRef");
+        assertIsIgnored("w:moveFrom");
         assertIsIgnored("w:pPr");
         assertIsIgnored("w:rPr");
         assertIsIgnored("w:tblPr");
